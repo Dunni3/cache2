@@ -6,6 +6,10 @@
 
 This repository contains the computational workflow for identifying small-molecule ligands targeting the RNA-binding site of the SARS-CoV-2 helicase **Nsp13**. Our approach achieved second place overall in the challenge, identifying multiple experimentally confirmed binders including the single strongest-binding compound measured across all participants.
 
+## Reproducibility
+
+This repository is not reproducible. It does not contain the Enamine REAL data as the starting point or intermediate processed versions, docked molecules, etc.. The code itself is also not necessarily reproducible as it is a hairball collection of python scripts and slurm scripts with many hard-coded paths. For now this repository is for the purposes of documentation and transparency in how the results are generated, not to be a reuseable pipeline or anything like that.
+
 ### Key Results
 - **Round 1**: 14/67 compounds (21%) showed measurable binding affinity by SPR; 5 advanced to hit expansion
 - **Round 2**: 8/44 compounds (18%) confirmed with dose-response binding (KD: 18-688 μM)
