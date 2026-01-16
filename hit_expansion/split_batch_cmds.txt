@@ -1,0 +1,5 @@
+sbatch /net/dali/home/mscbio/icd3/cache_competition_2/hit_expansion/parent_ligands/parent_0/split_batch/split_batch.slurm
+sbatch /net/dali/home/mscbio/icd3/cache_competition_2/hit_expansion/parent_ligands/parent_1/split_batch/split_batch.slurm
+sbatch /net/dali/home/mscbio/icd3/cache_competition_2/hit_expansion/parent_ligands/parent_2/split_batch/split_batch.slurm
+sbatch /net/dali/home/mscbio/icd3/cache_competition_2/hit_expansion/parent_ligands/parent_3/split_batch/split_batch.slurm
+sbatch /net/dali/home/mscbio/icd3/cache_competition_2/hit_expansion/parent_ligands/parent_4/split_batch/split_batch.slurm

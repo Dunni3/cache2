@@ -1,0 +1,6 @@
+smiles,our_smiles,kd,source,CNN_VS,minimizedAffinity,batch,enamine_id,CACHE ID
+CC1CN(c2ccc(CNc3ccc4nnc(C(F)(F)F)n4n3)cc2)S(C1)(=O)=O,C[C@H]1CN(c2ccc(CNc3ccc4nnc(C(F)(F)F)n4n3)cc2)S(=O)(=O)C1,42.89,smina,2.4821915627,-9.77217,5,Z1744101546,CACHE_1456_37
+Cc1ccc(C(NCCC(=O)OCC(Nc2ccc(cc2)NC(c2cccs2)=O)=O)=O)c(c1)O,Cc1ccc(C(=O)NCCC(=O)OCC(=O)Nc2ccc(NC(=O)c3cccs3)cc2)c(O)c1,6.92,cnnvs,5.8600721359,-7.96928,5,Z1016331100,CACHE_1456_38
+C1CCN(C1)S(c1cccc(c1)C(Nc1ccc(c(c1)F)NCC1CCCO1)=O)(=O)=O,O=C(Nc1ccc(NC[C@@H]2CCCO2)c(F)c1)c1cccc(S(=O)(=O)N2CCCC2)c1,94.93,cnnvs,5.848649025,-8.24768,5,Z1247115754,CACHE_1456_42
+C[C@@H]1C(C(Nc2cccc(c2)NC(Cc2nnc(c3ccccc3)o2)=O)=O)[C@@H]1C,C[C@@H]1[C@H](C)[C@H]1C(=O)Nc1cccc(NC(=O)Cc2nnc(-c3ccccc3)o2)c1,4.56,smina,3.6068229675,-9.68827,1,PV-005241497078,CACHE_1456_57
+CC(C)(C)NS(c1ccc(C(Nc2ccc(CC(Nc3ccccc3F)=O)cc2)=O)o1)(=O)=O,CC(C)(C)NS(=O)(=O)c1ccc(C(=O)Nc2ccc(CC(=O)Nc3ccccc3F)cc2)o1,45.17,cnnvs,5.7179408073,-8.42346,5,Z1090726508,CACHE_1456_73

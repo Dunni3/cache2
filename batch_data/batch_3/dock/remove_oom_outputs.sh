@@ -1,0 +1,12 @@
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_840.err
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_840.out
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_842.err
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_842.out
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_843.err
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_843.out
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_839.err
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_839.out
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_841.err
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338839_841.out
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338840_845.err
+rm /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14338840_845.out

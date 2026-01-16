@@ -1,0 +1,8 @@
+i'm going to run jobs 1-500 on gpus
+
+i ran jobs 501-750 on cpus job_id = 14328447
+
+i ran jobs 751-850 on cpus job_id = 14328916
+
+i ran jobs 851-1000 on gpus job_id = 14329136
+i cancelled jobs 851-1000 and switched them to cpu: job_id = 14329558

@@ -1,0 +1,98 @@
+# ==============================================================================
+# CACHE Challenge 2 - .gitignore
+# ==============================================================================
+# This file excludes large data files, molecular structures, docking outputs,
+# and generated results while tracking code, scripts, and documentation.
+# ==============================================================================
+
+# ===== MOLECULAR STRUCTURE FILES =====
+# These are typically large and generated/downloaded
+*.sdf
+*.sdf.gz
+*.mol2
+*.pdbqt
+
+# ===== BINARY DATA FILES =====
+# NumPy arrays, pickled objects - often large training data or results
+*.npz
+*.npy
+*.pkl
+*.pickle
+
+# ===== BATCH DATA DIRECTORIES =====
+# Each batch contains docking results, conformers, and intermediate files
+/batch_data/*/conformers/results/
+/batch_data/*/conformers/slurm_output/
+/batch_data/*/dock/results/
+/batch_data/*/dock/slurm_output/
+/batch_data/*/curation/
+/batch_data/*/idset/*.pkl
+/batch_data/*/parallel_search/results/
+/batch_data/*/parallel_search/slurm_output/
+/batch_data/*/split_batch/results/
+/batch_data/*/split_batch/slurm_output/
+
+# ===== ENAMINE DATABASE =====
+# Processed database splits (thousands of files, ~4000+ npz files)
+enamine/enamine_splits/
+enamine/processed_splits/
+enamine/process_splits_slurm_output/
+enamine/split_slurm_output/
+
+# ===== SURROGATE MODELS =====
+# Trained models and feature/label data
+surrogate_models/features_and_labels/
+surrogate_models/trained_models/
+surrogate_models/sbatch_scripts/sbatch_output/
+surrogate_models/surrogate_model_dev/cross_val_results/
+surrogate_models/surrogate_model_dev/cross_val_slurm_output/
+
+# ===== FIND TOP MOLECULES =====
+# Output SDF files with top-scoring molecules
+find_top_mols/*.sdf
+find_top_mols/*.sdf.gz
+find_top_mols/*.out
+
+# ===== HIT EXPANSION =====
+# Docking outputs and intermediate files
+hit_expansion/docking/gnina_output/
+hit_expansion/docking/slurm_output/
+hit_expansion/docking/slurm_output_2/
+hit_expansion/parent_ligands/
+hit_expansion/hit_expansion_docking_inputs/
+
+# ===== HIT EXPANSION DOCKED POSE EXTRACTION =====
+hit_expansion_dockedpose_extraction/extracted_poses/
+hit_expansion_dockedpose_extraction/docking_inputs/
+
+# ===== MERGED SELECTION =====
+merged_selection/conformers/
+merged_selection/dock/
+merged_selection/split_mols/
+merged_selection/docking_inputs/
+
+# ===== DE NOVO DESIGN =====
+denovo_design/hit_pose_sdfs/
+
+# ===== SLURM OUTPUT FILES =====
+# Job scheduler output (keep .slurm scripts, exclude outputs)
+*.stderr
+*.stdout
+**/*.out
+
+# ===== JUPYTER =====
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# ===== TEMPORARY AND SYSTEM FILES =====
+tmp/
+.DS_Store
+*.swp
+*.swo
+*~
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== VS CODE =====
+.vscode/

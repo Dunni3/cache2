@@ -1,0 +1,10 @@
+We split enamine into files each containing the smiles and enamine id for 1 million molecules. This is done using the following scripts: 
+1. split_enamine.py
+2. gen_split_enamine_cmds.py
+3. split_enamine.slurm
+
+Then we process these splits further. For every chunk of the database located in `enamine_splits/`, we extract fingerprints, enamine ids, and smiles strings. 
+This process is done with the following scripts:
+1. process_splits.py
+2. process_splits_gen_cmds.py
+3. process_splits.slurm

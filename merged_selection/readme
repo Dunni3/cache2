@@ -1,0 +1,4 @@
+"merged_selection" is the phase immediately after round 1 of the competition. that is, all contestants have submitted their first round of potential hits. then, every contestant is given the list of all submitted candidates from all other contestants, and 
+we are required to rank all candidates. 
+
+so this directory contains the results of docking all of the candidates submitted in round 1 into the rna binding site

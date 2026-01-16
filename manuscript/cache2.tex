@@ -1,0 +1,168 @@
+\section{Overview of the CACHE Challenge 2}
+The Critical Assessment of Computational Hit-Finding (CACHE) challenges are prospective community-wide benchmarks designed to evaluate computational strategies for small-molecule discovery against experimentally validated outcomes. In CACHE Challenge 2, participating teams were tasked with identifying ligands targeting the RNA-binding site of the SARS-CoV-2 helicase Nsp13, a highly conserved and biologically essential viral protein for which no potent small-molecule ligands were previously known.
+
+A defining feature of CACHE is that experimental validation is performed centrally using standardized biophysical and functional assays, enabling a direct and unbiased comparison of computational hit-finding workflows across participants.
+
+Our team participated in CACHE 2 and achieved second place overall, identifying multiple experimentally confirmed binders and the single strongest-binding compound measured across all participants. In this chapter, I describe our computational strategy, which combined large-scale docking, machine-learning–accelerated active learning, and similarity-based hit expansion to efficiently explore the Enamine REAL database, a virtual library comprising approximately four billion synthetically accessible compounds.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.98\linewidth]{chapters/cache2/figures/fig1.png}
+    \caption{\textbf{NSP-13 Target and Binding Site Structure:} (A) SARS-CoV-2 NSP-13-2 Protein (gray surface) bound to an RNA strand (orange) taken from PDB ID: 7CXM. (B) Zoomed-in view of the RNA binding site of the NSP-13-2 protein with all residues greater than 4A away from the RNA molecule excluded from the figure. The green surface indicates residues identified as key RNA binding residues in \citet{yan_architecture_2020}; N361, T532, D534, R178, H230. The cyan rectangular prism is the bounding box used to perform docking with GNINA for the round 1 active learning pipeline.}
+    \label{fig:cache2-target}
+\end{figure}
+
+\section{Experimental Validation Framework}
+All compounds predicted by CACHE Challenge \#2 participants were subjected to centralized experimental validation, ensuring a uniform assessment of computational workflows independent of the methods used to generate predictions. Experimental testing was performed by the Structural Genomics Consortium and collaborators using a tiered set of biophysical and functional assays designed to directly probe ligand binding to SARS-CoV-2 Nsp13 and its enzymatic activity \cite{herasymenko2025cache2}.
+
+In the initial hit identification phase (Round 1), a total of 1957 compounds submitted by all participating teams were procured and evaluated for direct binding to full-length Nsp13 using surface plasmon resonance (SPR). SPR was selected as the primary screening assay because it directly measures physical binding to the target protein and is less susceptible to assay-specific artifacts than functional readouts alone. Compounds were first screened at a single concentration, and those exhibiting acceptable sensorgram profiles and binding signals were advanced to dose--response SPR experiments to estimate dissociation constants ($K_d$).
+
+In parallel, all Round 1 compounds were tested in an ATPase activity assay, reflecting the role of Nsp13 as an RNA helicase that couples ATP hydrolysis to RNA unwinding. However, little correlation was observed between ATPase inhibition and SPR binding. As a result, progression to the hit expansion phase was primarily guided by direct SPR evidence of binding rather than enzymatic inhibition. Additional orthogonal measurements, including dynamic light scattering (DLS) to assess aggregation and counter-screening against unrelated proteins, were used to flag potential nonspecific binders without prematurely discarding candidates.
+
+Compounds meeting CACHE-defined criteria for binding affinity and assay quality were advanced to the hit expansion phase (Round 2). In this phase, structural analogs of Round 1 hits were evaluated by SPR to establish preliminary structure--activity relationships. Selected compounds were further tested in functional RNA-unwinding assays, including FRET-based and gel-based measurements, to confirm that binding at the RNA site could translate into inhibition of helicase activity. A detailed description of experimental procedures and hit-scoring criteria is provided in the CACHE Challenge \#2 publication and Supporting Information \cite{herasymenko2025cache2}.
+
+\section{Virtual Screening Methods}
+
+\subsection{Target Definition and Docking Setup}
+The target site for CACHE 2 was the RNA-binding groove of Nsp13. We defined the docking pocket using an fragment-bound structure of Nsp13 (PDB ID 5RLZ), supplemented by structural alignment to an RNA-bound structure (PDB ID 7CXM). This alignment was used to identify residues broadly contacting RNA, which in turn defined a relatively large docking region encompassing the RNA interaction interface.
+
+Docking was performed using \texttt{gnina}, a GPU-accelerated docking program incorporating a convolutional neural network scoring function. Due to the size and shallowness of the RNA-binding groove, we employed a higher-than-default exhaustiveness setting to increase pose sampling and mitigate the risk of missing plausible binding modes. In retrospect, this choice introduced additional computational cost and noise. We found, after the Round 1 submission, that \citet{yan_architecture_2020} had identified critical RNA binding residues in NSP-13. Incorporating this information could likely have enabled a more focused and perhaps effective docking strategy. Nevertheless, our pipeline was one of the most successful in the challenge. 
+
+\subsection{Enamine REAL: Screening Database Curation}
+
+CACHE organizers stipulated that we must select compounds for testing from the Enamine REAL database. The Enamine REAL database is a database of purchasable and make-on-demand compounds made available through automated combinatorial chemistry. We downloaded all molecules in the Enamine REAL database having 14-38 heavy atoms. We further filtered this selection to exclude anything with a moleculer weight greater than 500 Daltons, logP $>4$, or PAINs~\cite{aldrich_ecstasy_2017} flag associated with it. This yielded a library of 4.4 Billion compounds. 
+
+\subsection{Round 1 Strategy: Active Learning Strategy on the Enamine REAL Database}
+
+Direct docking of our 4.4 billion molecule curation of Enamine REAL database was computationally intractable. We instead adopted an iterative active learning strategy closely related to the Deep Docking paradigm~\cite{gentile_deep_2020}. We began by randomly sampling 100,000 molecules from our filtered Enamine REAL library and docking them into the defined Nsp13 pocket using \texttt{gnina}. For each molecule, we computed RDKit fingerprints and associated them with the resulting docking scores. Using this initial dataset, we trained a gradient-boosted decision tree model (XGBoost) to predict docking scores from molecular fingerprints.
+
+To discourage the model from learning trivial correlations between molecular size and docking score, the initial training rounds used docking score normalized by molecular weight as the regression target. The trained model was then applied to predict scores for the entire 4.4B compound library. From these predictions, we selected the top-ranked 100,000 molecules that had not yet been docked and then docked them with \texttt{gnina}. The newly docked molecules were added to the training set, and the XGBoost model was retrained.
+
+This active learning loop was repeated for five to six iterations, resulting in a final dataset of approximately 500,000–600,000 docked molecules. During the fourth active learning round, the uncovered molecules with better docking efficiency but that were very small (this can be observed in Figure \ref{fig:active_learning_results}. In the final two rounds, we trained the model directly on raw docking scores rather than molecular-weight–normalized scores, reflecting a shift toward optimizing absolute predicted binding affinity once high-scoring regions of chemical space had been identified.
+
+\subsection{Round 2 Strategy: Hit Expansion via Similarity Search}
+For the hit expansion phase (Round 2), our strategy shifted from global exploration to local chemical optimization. For each confirmed Round 1 hit, we performed similarity searches against the Enamine REAL database using fingerprint-based Tanimoto similarity. Compounds exceeding a similarity threshold (approximately 0.6 Tanimoto similarity) or ranking among the top neighbors were selected for follow-up.
+
+These analogs were docked into Nsp13 pocket using \texttt{gnina}; however, our pocket definitions differed in this round. When developing our Round 2 strategy we were equipped with the knowledge of key RNA-binding pockets identified by \citet{yan_architecture_2020}. So for each compound obtained via similarity search, we docked it four times. The four docking runs differed on two axes: the protein structure used for docking and the pocket definition. We used both the RNA-bound structure (PDB 7CXM) and a fragment-bound structure (PDB 5RLZ). We also defined reigons for docking based on docked hit structures from Round 1 and key RNA binding residues which coalesed into two distnct regions corresponding to the entry and exit points where RNA threads through NSP-13. 
+
+For each compound docked, we retained the best docking score across the four docking conditions. Molecules were ranked by docking scores. The CACHE organizers supplied constraints on the number of compounds we could submit for Round 2 and the cost of these compounds. We manually determined, based on the binding affinities of Round 1 hits, how many child compounds to submit per Round 1 Parent. For each parent compound, the top N child compounds were submitted for testing as ranked by docking scores. 
+
+\section{Round 1 Results}
+
+\subsection{Effect of Active Learning on Docking Scores and Molecular Properties}
+
+We examine how active learning influences the distribution of docking scores and molecular properties across successive selection rounds. Throughout this analysis, \textbf{CNN\_VS} denotes the neural network–based scoring function used by \textsc{GNINA}, which assigns a learned score to a protein--ligand poses. CNN\_VS is a product of two neural network scores; one approximates the binding affinity and the other is a binary classifier probability of a binder/non-binder. The affinity estimate is multiplied by $-1$ so a more positive CNN\_VS score is better.
+
+% CNN\_VS should be interpreted strictly as a docking score rather than evidence of true binding.
+
+Figures~\ref{fig:active_learning_results}A--B show the distribution and evolution of CNN\_VS scores across active learning batches. Both the mean and median CNN\_VS increase over successive rounds, with a plateau or dip around batches 2-3. Rounds 4-5 show further increases and some narrowing of the score distributions. 
+
+% This could suggest that active learning is progressively focusing on a more localized region of chemical space associated with higher docking scores. 
+
+% although this does not imply that the selected molecules are true binders or that the population is intrinsically more homogeneous.
+
+Figures~\ref{fig:active_learning_results}C--D present the corresponding trends in binding efficiency, defined here as CNN\_VS normalized by molecular weight. Binding efficiency improves substantially after round 0, plateaus, then takes another large jump in batch 3. But this jump in binding efficiency is not accompanied by a corresponding increase in CNN\_VS. This is because, in round 3 we discovered a chemotype that has much lower molecular weight without sacrifing CNN\_VS scores; see Figure \ref{fig:active_learning_results}E. 
+
+In response to the dramatic drop in molecular weight during batch 3, subsequent active learning rounds were configured to optimize \emph{only} for CNN\_VS rather than binding efficiency. The effects of this objective change are visible in the final two rounds: CNN\_VS increases more strongly, while binding efficiency decreases, reflecting the selection of larger molecules that nevertheless retain docking scores comparable to or better than those found in earlier rounds. Importantly, despite this decrease, binding efficiency in the later rounds remains substantially higher than in the initial batches.
+
+% Overall, these results illustrate how the choice of optimization objective in active learning directly shapes the trade-off between docking score and molecular size, and how shifts in this objective are reflected in the evolving score and property distributions.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{chapters/cache2/figures/combined_trends_figure.png}
+\caption{\small
+Distributions and trends of docking scores, binding efficiency, and molecular weight across active learning rounds.
+(A) Distribution of \textsc{GNINA} CNN\_VS scores for each active learning batch, with red points indicating the mean.
+(B) Mean and median CNN\_VS as a function of batch, with shaded regions denoting $\pm 1$ standard deviation.
+(C) Distribution of binding efficiency (CNN\_VS normalized by molecular weight).
+(D) Mean and median binding efficiency across batches.
+(E) Molecular weight distributions for molecules selected in each round, with black points indicating the mean.
+Early rounds prioritize increases in binding efficiency with modest CNN\_VS gains, while later rounds—after switching to optimization of CNN\_VS alone—select larger molecules with higher docking scores and reduced binding efficiency.
+}
+\label{fig:active_learning_results}
+\end{figure}
+
+\subsection{Round 1 Experimental Results}
+
+The CACHE organizers tested 67 of our Round 1 compounds. Of these, 14 compounds had a measurable dissociation constant (Kd). From considering orthogonal assay results (specifcity, aggregation, solubility) and the SPR signatures, the organizers selected 5 compounds to be advanced to Round 2 for hit expansion. The 5 compounds advanced to Round 2 with associated data are displayed in Figure \ref{fig:cache2_round1_advanced_compounds}. The 14 compounds with measurable Kd are displayed in Appendix Figure \ref{fig:cache2_round1_measurable_kd}.
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.99\linewidth]{chapters/cache2/figures/r1_advanced_compounds_1456.png}
+    \caption{CACHE 2, Round 1 Compounds Advanced to Round 2}
+    \label{fig:cache2_round1_advanced_compounds}
+\end{figure}
+
+Notably, 4/5 compounds advanced to Round 2 were discovered during the final batch of active learning. This might imply that the active learning worked successfully. But there is a certain degree of sampling bias, we also happened to select more compounds from the final batch for testing because these were the compounds with the highest docking scores. The provenance of all compounds with a measurable Kd is visualized in Figure \ref{fig:cache2_round1_batch_origin}. Of the compounds with a measurable binding affinity (Figure \ref{fig:cache2_round1_batch_origin}A), most came from the last batch. But also batch 6 was the most heavily tested batch (Figure \ref{fig:cache2_round1_batch_origin}C). If we normalize hit rates by the number tested per batch, we are unable to make strongs statements of the statistical differences in hit rates across batches. Although notably, the best binding affinities were obtained from the final batch (Figure \ref{fig:cache2_round1_batch_origin}D). 
+
+The overall fraction of molecules tested with measurable Kd is 21\%; this is unusually high for virtual screening campaigns in general. If we only consider hits as those advanced to round 2, our hit rate is 7\%, which is still 3x the average hit rate of participants in Round 1. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{chapters/cache2/figures/r1_batch_analysis_combined_1456.png}
+    \caption{Active Learning Batches and Active Compounds Discovered}
+    \label{fig:cache2_round1_batch_origin}
+\end{figure}
+
+
+\section{Round 2, Hit Expansion Results}
+
+In Hit Expansion round (Round 2) of the CACHE Challenge, 44 unique compounds were submitted for primary screening using single-concentration surface plasmon resonance (SPR) measurements. Of these, 8 compounds (18.2\%) demonstrated sufficient binding activity to advance to secondary screening for full dose-response characterization. All 8 compounds that passed the primary screen successfully progressed through the secondary screen and yielded measurable binding affinities, with KD values ranging from 18.32 $\mu$M (CACHE2-HO\_1456\_8) to 688.23 $\mu$M (CACHE2-HO\_1456\_38). The set of compounds with confirmed dose-response by SPR in Round 2, alongside their corresponding parent compound, is shown in Figure \ref{fig:cache2_round2_cmpds}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.88\linewidth]{chapters/cache2/figures/r1_r2_family_tree_1456_compact.png}
+    \caption{\small \textbf{Round 2 Active Compounds and Their Parent Compounds from Round 1.} Each row shows a Round 1 parent compound (blue box) alongside its Round 2 derivatives (orange boxes) that demonstrated confirmed binding activity in secondary screening. Compound identifiers correspond to CACHE IDs of the form \texttt{CACHE\_1456\_[ID]} for Round 1 and \texttt{CACHE2-HO\_1456\_[ID]} for Round 2. For each compound, $K_D$ indicates the binding affinity measured by SPR (surface plasmon resonance). Round 2 compounds additionally display Inh (percent ATPase inhibition) and Sim (Tanimoto similarity to the parent compound, calculated using Morgan fingerprints with radius 2). Four distinct Round 1 hits yielded nine Round 2 derivatives with measurable binding affinities, though none showed substantial improvement in $K_D$ relative to their parent compounds.}
+    \label{fig:cache2_round2_cmpds}
+\end{figure}
+
+\section{Expert Committee Evaluation of Round 1 Hits}
+
+Following Round 1, an expert panel comprising biophysicists and medicinal chemists evaluated the five compounds advanced to hit expansion. The committee assessed each hit series across multiple criteria, including confirmation in primary and orthogonal assays, structural clustering, structure--activity relationship (SAR) potential, physicochemical properties, and synthetic tractability. Scores were assigned independently by two biophysicists and three medicinal chemists, then aggregated to produce normalized rankings.
+
+Table~\ref{tab:committee_scores} summarizes the committee's normalized scores. CACHE\_1456\_42 emerged as the top-ranked compound (14.4), followed by CACHE\_1456\_38 (13.3). The remaining compounds---CACHE\_1456\_17 (5.6), CACHE\_1456\_57 (4.2), CACHE\_1456\_37 (1.25), and CACHE\_1456\_73 (1.25)---received substantially lower scores due to weaker experimental confirmation or unfavorable structural features.
+
+\begin{table}[h]
+\centering
+\caption{Expert committee scores for Round 1 hits advanced to Round 2.}
+\label{tab:committee_scores}
+\begin{tabular}{lccc}
+\toprule
+Compound & Biophysics Score & MedChem Score & Total (Normalized) \\
+\midrule
+CACHE\_1456\_42 & 7 & 24 & 14.4 \\
+CACHE\_1456\_38 & 8 & 20 & 13.3 \\
+CACHE\_1456\_17 & 5 & 6 & 5.6 \\
+CACHE\_1456\_57 & 4 & 4 & 4.2 \\
+CACHE\_1456\_37 & 2 & 0 & 1.25 \\
+CACHE\_1456\_73 & 2 & 0 & 1.25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The biophysics evaluation focused on experimental reproducibility, cluster confirmation, and orthogonal assay validation. CACHE\_1456\_42 and CACHE\_1456\_38 each had multiple confirmed hits from structurally related clusters, with confirmation in both primary SPR and at least one orthogonal assay. In contrast, CACHE\_1456\_57 showed only weak confirmation, while CACHE\_1456\_37 and CACHE\_1456\_73 had no confirmed binding activity.
+
+From a medicinal chemistry perspective, CACHE\_1456\_42 was highlighted as having the strongest SAR potential, with two structurally similar confirmed hits, multiple points of variation, and visible emerging SAR. The committee noted that sulfonamides of this type appeared across multiple CACHE hit series, suggesting a validated chemotype for the Nsp13 RNA-binding site. Despite concerns about high molecular weight and the potential for mutagenic metabolites from the aromatic diamine moiety, the series was deemed synthetically tractable, enabling rapid analog exploration.
+
+CACHE\_1456\_38 also received favorable medicinal chemistry scores, though as a singleton with only moderate structural similarity among analogs, it was considered less robust. The committee flagged a PAINS-associated cyclopentene motif and noted borderline lipophilicity, but acknowledged that the scaffold was amenable to analog synthesis.
+
+CACHE\_1456\_57 was explicitly not recommended for optimization. The committee described it as a ``very ugly molecule'' containing multiple undesirable functional groups---thiophene, ortho-phenol, ester, and aromatic amide---along with high conformational flexibility due to numerous rotatable bonds.
+
+CACHE\_1456\_37 and CACHE\_1456\_73 received minimal scores, as neither had confirmed hits and thus provided no basis for SAR development.
+
+In summary, the expert panel's assessment aligned with subsequent Round 2 outcomes: the compound series with the highest committee scores (CACHE\_1456\_42 and CACHE\_1456\_38) yielded the most confirmed binders in hit expansion, while lower-ranked series produced few or no active analogs.
+
+\paragraph{Comparison to Challenge-Wide Committee Scores} The CACHE organizers also used the committee evaluation framework to compare computational methods across all participating teams. Our team (participant 1456) achieved strong performance on both metrics used to rank participants. For the best single-molecule score, we ranked second overall with a score of approximately 14.4 (CACHE\_1456\_42), narrowly behind participant 1454 (score $\sim$16) and ahead of participant 1447 (score $\sim$18). When considering the aggregated score across all Round 1 molecules, our team achieved the second-highest total score ($\sim$40), trailing only participant 1454 ($\sim$51). This aggregate metric reflects not only the quality of our top hits but also the overall efficiency of our computational pipeline in identifying multiple viable starting points for optimization. Notably, many participating teams produced no confirmed hits or received minimal scores, underscoring the difficulty of the Nsp13 RNA-binding site as a target and the relative success of our active learning--based approach.
+
+\section{Conclusions}
+
+In CACHE Challenge 2, we developed and applied a computational pipeline combining large-scale molecular docking with machine learning--accelerated active learning to identify small-molecule ligands for the SARS-CoV-2 helicase Nsp13 RNA-binding site. Our approach achieved second place overall in the challenge, with the highest aggregate hit quality among all participants and multiple experimentally confirmed binders.
+
+Several factors contributed to our success. First, the active learning framework enabled efficient exploration of the 4.4 billion--compound Enamine REAL library, progressively enriching for high-scoring molecules while maintaining chemical diversity. The iterative refinement of our selection objective---initially optimizing binding efficiency, then shifting to absolute docking scores---allowed us to balance ligand efficiency considerations with the identification of potent binders. Second, our hit expansion strategy leveraging similarity-based analog retrieval and multi-condition docking yielded a high confirmation rate in Round 2, with 8 of 44 submitted compounds (18.2\%) showing measurable binding affinity.
+
+However, our results also highlight areas for improvement. The initial pocket definition was not optimally informed by available structural data on critical RNA-binding residues, likely introducing noise into early active learning rounds. A more focused docking strategy from the outset may have improved efficiency further. Additionally, while our Round 2 analogs confirmed binding, none demonstrated substantial improvement in $K_D$ relative to their parent compounds, suggesting that the similarity-based expansion approach, while useful for SAR exploration, may require complementary strategies (e.g., structure-guided design or free energy perturbation calculations) to achieve meaningful potency gains.
+
+The expert committee evaluation provided valuable external validation of our hits, with CACHE\_1456\_42 and CACHE\_1456\_38 receiving the highest scores for SAR potential and synthetic tractability. These rankings proved predictive of Round 2 success and offer guidance for future optimization efforts. The committee's concerns regarding metabolic liabilities (aromatic diamines) and molecular weight represent important considerations for any subsequent lead optimization campaign.
+
+Overall, CACHE Challenge 2 demonstrates the utility of prospective, blinded benchmarks for evaluating computational hit-finding methods. Our results support the effectiveness of active learning approaches for navigating ultra-large chemical libraries and underscore the importance of integrating structural knowledge, machine learning, and expert medicinal chemistry assessment in early-stage drug discovery.

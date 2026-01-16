@@ -1,0 +1,53 @@
+\section{Overview of the CACHE Challenge 2}
+The Critical Assessment of Computational Hit-Finding (CACHE) challenges are prospective community-wide benchmarks designed to evaluate computational strategies for small-molecule discovery against experimentally validated outcomes. In CACHE Challenge 2, participating teams were tasked with identifying ligands targeting the RNA-binding site of the SARS-CoV-2 helicase Nsp13, a highly conserved and biologically essential viral protein for which no potent small-molecule ligands were previously known.
+
+A defining feature of CACHE is that experimental validation is performed centrally using standardized biophysical and functional assays, enabling a direct and unbiased comparison of computational hit-finding workflows across participants.
+
+Our team participated in CACHE 2 and achieved second place overall, identifying multiple experimentally confirmed binders and the single strongest-binding compound measured across all participants. In this chapter, I describe our computational strategy, which combined large-scale docking, machine-learning–accelerated active learning, and similarity-based hit expansion to efficiently explore the Enamine REAL database, a virtual library comprising approximately four billion synthetically accessible compounds.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.98\linewidth]{chapters/cache2/figures/fig1.png}
+    \caption{(A) SARS-CoV-2 NSP-13-2 Protein (gray surface) bound to an RNA strand (orange) taken from PDB ID: 7CXM. (B) Zoomed-in view of the RNA binding site of the NSP-13-2 protein with all residues greater than 4A away from the RNA molecule excluded from the figure. The green surface indicates residues identified as key RNA binding residues in \citet{yan_architecture_2020}; N361, T532, D534, R178, H230. The cyan rectangular prism is the bounding box used to perform docking with GNINA.}
+    \label{fig:cache2-target}
+\end{figure}
+
+\section{Experimental Validation Framework}
+All compounds predicted by CACHE Challenge \#2 participants were subjected to centralized experimental validation, ensuring a uniform assessment of computational workflows independent of the methods used to generate predictions. Experimental testing was performed by the Structural Genomics Consortium and collaborators using a tiered set of biophysical and functional assays designed to directly probe ligand binding to SARS-CoV-2 Nsp13 and its enzymatic activity \cite{herasymenko2025cache2}.
+
+In the initial hit identification phase (Round 1), a total of 1957 compounds submitted by all participating teams were procured and evaluated for direct binding to full-length Nsp13 using surface plasmon resonance (SPR). SPR was selected as the primary screening assay because it directly measures physical binding to the target protein and is less susceptible to assay-specific artifacts than functional readouts alone. Compounds were first screened at a single concentration, and those exhibiting acceptable sensorgram profiles and binding signals were advanced to dose--response SPR experiments to estimate dissociation constants ($K_d$).
+
+In parallel, all Round 1 compounds were tested in an ATPase activity assay, reflecting the role of Nsp13 as an RNA helicase that couples ATP hydrolysis to RNA unwinding. However, little correlation was observed between ATPase inhibition and SPR binding. As a result, progression to the hit expansion phase was primarily guided by direct SPR evidence of binding rather than enzymatic inhibition. Additional orthogonal measurements, including dynamic light scattering (DLS) to assess aggregation and counter-screening against unrelated proteins, were used to flag potential nonspecific binders without prematurely discarding candidates.
+
+Compounds meeting CACHE-defined criteria for binding affinity and assay quality were advanced to the hit expansion phase (Round 2). In this phase, structural analogs of Round 1 hits were evaluated by SPR to establish preliminary structure--activity relationships. Selected compounds were further tested in functional RNA-unwinding assays, including FRET-based and gel-based measurements, to confirm that binding at the RNA site could translate into inhibition of helicase activity. A detailed description of experimental procedures and hit-scoring criteria is provided in the CACHE Challenge \#2 publication and Supporting Information \cite{herasymenko2025cache2}.
+
+\section{Target Definition and Docking Setup}
+The target site for CACHE 2 was the RNA-binding groove of Nsp13. At the outset of the challenge, no high-affinity ligand-bound structure was available. We therefore defined the docking pocket using an apo structure of Nsp13, supplemented by structural alignment to an RNA-bound homologous structure. This alignment was used to identify residues broadly contacting RNA, which in turn defined a relatively large docking region encompassing the RNA interaction interface.
+
+Docking was performed using \texttt{gnina}, a GPU-accelerated docking program incorporating a convolutional neural network scoring function. Due to the size and shallowness of the RNA-binding groove, we employed a higher-than-default exhaustiveness setting to increase pose sampling and mitigate the risk of missing plausible binding modes. In retrospect, this choice introduced additional computational cost and noise, as later-published structures identified a more localized subset of key residues critical for binding. Incorporating this information could likely have enabled a more focused and efficient docking strategy.
+
+\section{Active Learning Strategy for Large-Scale Screening}
+Direct docking of the full Enamine REAL database was computationally intractable. To address this, we adopted an iterative active learning strategy closely related to the Deep Docking paradigm.
+
+We began by randomly sampling 100,000 molecules from Enamine REAL and docking them into the defined Nsp13 pocket using \texttt{gnina}. For each molecule, we computed RDKit fingerprints and associated them with the resulting docking scores. Using this initial dataset, we trained a gradient-boosted decision tree model (XGBoost) to predict docking scores from molecular fingerprints.
+
+To discourage the model from learning trivial correlations between molecular size and docking score, the initial training rounds used docking score normalized by molecular weight as the regression target. The trained model was then applied to predict scores for the entire Enamine REAL database. From these predictions, we selected the top-ranked 100,000 molecules that had not yet been docked and subjected them to explicit docking with \texttt{gnina}. The newly docked molecules were added to the training set, and the XGBoost model was retrained.
+
+This active learning loop was repeated for five to six iterations, resulting in a final dataset of approximately 500,000–600,000 docked molecules. During the fourth active learning round, the uncovered molecules with better docking efficiency but that were very small. In the final two rounds, we trained the model directly on raw docking scores rather than molecular-weight–normalized scores, reflecting a shift toward optimizing absolute predicted binding affinity once high-scoring regions of chemical space had been identified.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{chapters/cache2/figures/combined_trends_figure.png}
+    \caption{Caption}
+    \label{fig:al-trends}
+\end{figure}
+
+\section{Round 1 Hit Identification and Outcomes}
+At the conclusion of the active learning phase, we selected approximately 100 compounds with the most favorable docking scores for submission in Round 1 of CACHE 2. Experimental testing revealed five confirmed binders to Nsp13, corresponding to a hit rate more than three times higher than the competition-wide average. Notably, four of these five hits originated from the final two active learning iterations, highlighting the importance of iterative model refinement when navigating extremely large chemical spaces.
+
+Among our submitted compounds was the single strongest-binding ligand identified across all CACHE 2 participants, as measured by SPR. This result underscores the effectiveness of combining physics-based docking with machine-learning–guided exploration at scale.
+
+\section{Round 2 Hit Expansion via Similarity Search}
+For the hit expansion phase (Round 2), our strategy shifted from global exploration to local chemical optimization. For each confirmed Round 1 hit, we performed similarity searches against the Enamine REAL database using fingerprint-based Tanimoto similarity. Compounds exceeding a similarity threshold (approximately 0.6 Tanimoto similarity) or ranking among the top neighbors were selected for follow-up.
+
+These analogs were docked into the same Nsp13 pocket using \texttt{gnina}, ranked by docking score, and the top candidates were submitted for experimental evaluation. While the precise thresholds and batch sizes varied between hits, this similarity-driven expansion enabled rapid construction of small structure–activity series around validated scaffolds.

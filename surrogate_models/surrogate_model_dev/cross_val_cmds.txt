@@ -1,0 +1,21 @@
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model linear --prefix batch0
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model lasso --prefix batch0
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model rf --prefix batch0
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model rf --rf_depth 5 --prefix depth5
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model rf --rf_depth 10 --prefix depth10
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model rf --rf_depth 20 --prefix depth20
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model rf --rf_depth 40 --prefix depth40
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model rf --rf_depth 80 --prefix depth80
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model xgb --rf_depth 3 --prefix xgb3
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model xgb --rf_depth 5 --prefix xgb5
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model xgb --rf_depth 10 --prefix xgb10
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model xgboost --rf_depth 3 --prefix xgb3
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model xgboost --rf_depth 5 --prefix xgb5
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz --model xgboost --rf_depth 10 --prefix xgb10
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz ../features_and_labels/batch1.npz --model xgboost --rf_depth 5 --prefix batch1all
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch1.npz --model xgboost --rf_depth 5 --prefix batch1only
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch1.npz ../features_and_labels/batch2.npz  --model xgboost --rf_depth 5 --prefix batches_12
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz ../features_and_labels/batch1.npz ../features_and_labels/batch2.npz  --model xgboost --rf_depth 5 --prefix batches_012
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch2.npz  --model xgboost --rf_depth 5 --prefix batches_2
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz ../features_and_labels/batch1.npz ../features_and_labels/batch2.npz ../features_and_labels/batch3.npz  --model xgboost --rf_depth 5 --label cnn_vs --prefix batch3cnnvs
+python cross_val_models.py --output_dir cross_val_results --data_files ../features_and_labels/batch0.npz ../features_and_labels/batch1.npz ../features_and_labels/batch2.npz ../features_and_labels/batch3.npz  --model xgboost --rf_depth 5 --prefix batch3

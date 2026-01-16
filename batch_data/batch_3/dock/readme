@@ -1,0 +1,7 @@
+jobs 1-700 were run on CPU: Submitted batch job 14337254
+jobs 701-1000 were run on GPU: Submitted batch job 14337796
+
+
+
+747 is at pose 73, it has finished MCMC for pose 74 and should be doing rescoring: /net/dali/home/mscbio/icd3/cache_competition_2/batch_data/batch_3/dock/slurm_output/docked-14337796_747.out
+746 is also in the exact same situation but i just watched it output pose 74 while sitting here
